@@ -23,9 +23,13 @@ function googleDateSerial(date: Date, timeZone: string) {
 
 export async function POST(request: Request) {
   try {
-    const allowedOrigin = process.env.FRONTEND_URL?.replace(/\/$/, "");
     const origin = request.headers.get("origin")?.replace(/\/$/, "");
-    if (allowedOrigin && origin && origin !== allowedOrigin) return NextResponse.json({ error: "This origin is not allowed." }, { status: 403 });
+    const sameOrigin = new URL(request.url).origin.replace(/\/$/, "");
+    const configuredOrigins = [process.env.FRONTEND_URL, process.env.NEXT_PUBLIC_SITE_URL]
+      .filter((value): value is string => Boolean(value?.trim()))
+      .map((value) => value.trim().replace(/\/$/, ""));
+    const allowedOrigins = new Set([sameOrigin, ...configuredOrigins]);
+    if (origin && !allowedOrigins.has(origin)) return NextResponse.json({ error: "This origin is not allowed." }, { status: 403 });
     if (!request.headers.get("content-type")?.includes("application/json")) return NextResponse.json({ error: "Content-Type must be application/json." }, { status: 415 });
 
     const body = await request.json();
